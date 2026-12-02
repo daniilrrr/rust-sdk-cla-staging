@@ -13,21 +13,33 @@ jobs:
       github.repository == 'daniilrrr/rust-sdk-cla-staging' &&
       github.event.issue.pull_request &&
       github.event.issue.state == 'open' &&
-      github.event.comment.user.type == 'User' &&
       (
         github.event.comment.body == 'recheck' ||
-        contains(github.event.comment.body, 'I sign the CLA workflow smoke test only')
+        github.event.comment.body == 'I sign the CLA workflow smoke test only'
       )
     runs-on: ubuntu-latest
     steps:
-      - name: Check and record CLA signatures
-        uses: tkhq/cla-github-action@44731e8bc2120b726d651a1c1d90721411c75eb7
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          path-to-signatures: signatures/version1/cla.json
-          path-to-document: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.event.repository.default_branch }}/CLA-SMOKE-TEST.md
-          branch: cla-fixture-ledger
-          custom-pr-sign-comment: I sign the CLA workflow smoke test only
-          required-base-ref: main
-          require-opener-as-author: 'true'
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: .github/actions/cla-wrapper-fixture
+      - name: Exercise direct signing with the staging token and ledger
+        uses: ./.github/actions/cla-wrapper-fixture
+        with:
+          direct-signing: 'true'
+          app-id: ''
+          private-key: ''
+          path-to-document: https://github.com/daniilrrr/rust-sdk-cla-staging/blob/main/CLA-SMOKE-TEST.md
+
+  wrapper-route:
+    if: github.event.issue.pull_request && github.event.comment.body == 'probe wrapper route'
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exercise the upstream candidate without production credentials
+        uses: daniilrrr/cla-github-action/turnkey@954f1f20171982d9422ce77b609702b16541c21c
+        with:
+          direct-signing: 'true'
+          app-id: ''
+          private-key: ''
