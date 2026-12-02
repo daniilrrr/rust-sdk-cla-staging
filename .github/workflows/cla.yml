@@ -2,41 +2,60 @@ name: CLA Assistant
 on:
   issue_comment:
     types: [created]
-  # Allow this file in the repository's Actions event policy. This event
-  # provides the CLA app credentials for fork PRs. Keep PR code out of the job.
-  pull_request_target:
-    types: [opened, closed, synchronize]
-    branches: [main]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
 
 jobs:
   cla:
     if: |
-      github.repository_owner == 'tkhq' &&
-      github.event_name == 'pull_request_target' &&
-      (github.event.action != 'closed' || github.event.pull_request.merged == true)
-    permissions:
-      contents: read
-      issues: write
-      pull-requests: write
+      github.repository == 'tkhq/rust-sdk' &&
+      github.event.issue.pull_request &&
+      github.event.issue.state == 'open' &&
+      github.event.comment.user.type == 'User' &&
+      (
+        github.event.comment.body == 'recheck' ||
+        contains(github.event.comment.body, 'I have read the CLA Document and I hereby sign the CLA')
+      )
     runs-on: ubuntu-latest
     steps:
-      - uses: tkhq/cla-github-action/turnkey@321ca8ad61a09c800d45d56057aeeb1028291b43
+      - name: Mint CLA signatures app token
+        id: app_token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
         with:
           app-id: ${{ secrets.CLA_APP_ID }}
           private-key: ${{ secrets.CLA_APP_PRIVATE_KEY }}
+          owner: tkhq
+          repositories: cla-signatures
+          permission-contents: write
+          permission-members: read
 
-  recheck:
-    if: |
-      github.repository_owner == 'tkhq' &&
-      github.event_name == 'issue_comment' &&
-      github.event.issue.pull_request &&
-      (
-        github.event.comment.body == 'recheck' ||
-        github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA'
-      )
-    permissions:
-      actions: write
-      pull-requests: read
-    runs-on: ubuntu-latest
-    steps:
-      - uses: tkhq/cla-github-action/turnkey@321ca8ad61a09c800d45d56057aeeb1028291b43
+      - name: Build Turnkey member allowlist
+        env:
+          GH_TOKEN: ${{ steps.app_token.outputs.token }}
+        run: |
+          set -euo pipefail
+          member_ids=$(gh api --paginate 'orgs/tkhq/members?per_page=100' --jq '.[].id')
+          dependabot_id=49699333
+          github_actions_id=41898282
+          renovate_id=29139614
+          allowlist=$(printf '%s\n' "$dependabot_id" "$github_actions_id" "$renovate_id" "$member_ids" | grep -E '^[0-9]+$' | paste -sd, -)
+          echo "::add-mask::$allowlist"
+          echo "CLA_ALLOWLIST_IDS=$allowlist" >> "$GITHUB_ENV"
+
+      - name: Check and record CLA signatures
+        uses: tkhq/cla-github-action@44731e8bc2120b726d651a1c1d90721411c75eb7
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PERSONAL_ACCESS_TOKEN: ${{ steps.app_token.outputs.token }}
+        with:
+          path-to-signatures: signatures/version1/cla.json
+          path-to-document: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.event.repository.default_branch }}/CLA.md
+          branch: main
+          remote-organization-name: tkhq
+          remote-repository-name: cla-signatures
+          allowlist-ids: ${{ env.CLA_ALLOWLIST_IDS }}
+          required-base-ref: main
+          require-opener-as-author: 'true'
