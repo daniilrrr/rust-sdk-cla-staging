@@ -13,10 +13,9 @@ jobs:
       github.repository == 'tkhq/rust-sdk' &&
       github.event.issue.pull_request &&
       github.event.issue.state == 'open' &&
-      github.event.comment.user.type == 'User' &&
       (
         github.event.comment.body == 'recheck' ||
-        contains(github.event.comment.body, 'I have read the CLA Document and I hereby sign the CLA')
+        github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA'
       )
     runs-on: ubuntu-latest
     steps:
