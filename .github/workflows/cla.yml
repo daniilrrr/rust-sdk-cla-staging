@@ -19,8 +19,7 @@ jobs:
       )
     runs-on: ubuntu-latest
     steps:
-      - uses: tkhq/cla-github-action/turnkey@954f1f20171982d9422ce77b609702b16541c21c
+      - uses: tkhq/cla-github-action/turnkey@dad05d57e604148cd6946eccbd199a0fffe48e8d
         with:
           app-id: ${{ secrets.CLA_APP_ID }}
           private-key: ${{ secrets.CLA_APP_PRIVATE_KEY }}
-          direct-signing: 'true'
