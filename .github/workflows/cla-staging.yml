@@ -1,22 +1,31 @@
 name: CLA Assistant (staging)
 on:
+  workflow_run:
+    workflows: [Continuous Integration]
+    types: [requested]
   issue_comment:
     types: [created]
 
 permissions:
   contents: write
   pull-requests: write
+  statuses: write
 
 jobs:
   cla:
     if: |
       github.repository == 'daniilrrr/rust-sdk-cla-staging' &&
-      github.event.issue.pull_request &&
-      github.event.issue.state == 'open' &&
       (
-        github.event.comment.body == 'recheck' ||
-        github.event.comment.body == 'I sign the CLA workflow smoke test only'
+        (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' &&
+         github.event.workflow_run.path == '.github/workflows/main.yml') ||
+        (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+         github.event.issue.state == 'open' &&
+         (github.event.comment.body == 'recheck' ||
+          github.event.comment.body == 'I sign the CLA workflow smoke test only'))
       )
+    concurrency:
+      group: cla-assessment
+      queue: max
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -24,22 +33,10 @@ jobs:
           ref: ${{ github.sha }}
           persist-credentials: false
           sparse-checkout: .github/actions/cla-wrapper-fixture
-      - name: Exercise direct signing with the staging token and ledger
+      - name: Run the candidate using the staging credentials and dummy ledger
         uses: ./.github/actions/cla-wrapper-fixture
         with:
-          direct-signing: 'true'
+          pr-workflow: .github/workflows/main.yml
           app-id: ''
           private-key: ''
           path-to-document: https://github.com/daniilrrr/rust-sdk-cla-staging/blob/main/CLA-SMOKE-TEST.md
-
-  wrapper-route:
-    if: github.event.issue.pull_request && github.event.comment.body == 'probe wrapper route'
-    permissions: {}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Exercise the upstream candidate without production credentials
-        uses: daniilrrr/cla-github-action/turnkey@954f1f20171982d9422ce77b609702b16541c21c
-        with:
-          direct-signing: 'true'
-          app-id: ''
-          private-key: ''
