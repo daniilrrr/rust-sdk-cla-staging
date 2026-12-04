@@ -1,7 +1,9 @@
 # Contributing
 
-If you need to sign the [Contributor License Agreement](CLA.md), post this exact comment on your open pull request:
+The CLA Assistant checks contributors when a pull request opens or receives new commits. Turnkey members and contributors who have already signed can proceed without commenting.
+
+If the bot asks you to sign the [Contributor License Agreement](CLA.md), post this exact comment on the open pull request:
 
 > I have read the CLA Document and I hereby sign the CLA
 
-Once the CLA Assistant confirms your signature, it applies to future Turnkey pull requests. If you already signed or want to check again after pushing commits, comment `recheck`.
+Your recorded signature applies to future Turnkey pull requests. To ask the bot to check again, comment `recheck`.
