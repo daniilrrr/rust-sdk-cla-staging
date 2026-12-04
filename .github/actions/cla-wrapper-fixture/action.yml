@@ -40,7 +40,7 @@ runs:
         ids=""
         page=1
         while :; do
-          body='[{"id":12984055}]'
+          body='[]'
           ids+="$(jq -r '.[].id' <<<"$body")"$'\n'
           [ "$(jq length <<<"$body")" -lt 100 ] && break
           page=$((page + 1))
@@ -60,7 +60,7 @@ runs:
         trigger-workflow-path: ${{ inputs.pr-workflow }}
         path-to-signatures: 'signatures/version1/cla.json'
         path-to-document: ${{ inputs.path-to-document }}
-        branch: 'cla-advisory-dec4-members'
+        branch: 'cla-advisory-dec4-ledger'
         custom-pr-sign-comment: I sign the CLA workflow smoke test only
         remote-organization-name: daniilrrr
         remote-repository-name: rust-sdk-cla-staging
